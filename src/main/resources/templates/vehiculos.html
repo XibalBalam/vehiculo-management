@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Vehículos</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-12">
+                <h1 class="text-center mb-4">
+                    <i class="fas fa-car"></i> Sistema de Gestión de Vehículos
+                </h1>
+                
+                <!-- Mostrar mensajes -->
+                <div th:if="${mensaje}" class="alert alert-dismissible fade show" 
+                     th:classappend="${tipoMensaje == 'success'} ? 'alert-success' : 'alert-danger'">
+                    <span th:text="${mensaje}"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <!-- Formulario -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>
+                            <i class="fas fa-plus-circle" th:if="${!esEdicion}"></i>
+                            <i class="fas fa-edit" th:if="${esEdicion}"></i>
+                            <span th:text="${esEdicion} ? 'Actualizar Vehículo' : 'Agregar Nuevo Vehículo'"></span>
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <form th:object="${vehiculo}" 
+                              th:action="${esEdicion} ? '/vehiculos/actualizar' : '/vehiculos/agregar'" 
+                              method="post">
+                            
+                            <!-- Campo Placa -->
+                            <div class="mb-3">
+                                <label for="placa" class="form-label">
+                                    <i class="fas fa-id-card"></i> Placa *
+                                </label>
+                                <input type="text" class="form-control" id="placa" 
+                                       th:field="*{placa}" 
+                                       th:readonly="${esEdicion}"
+                                       placeholder="Ej: ABC-123" required>
+                                <div th:if="${#fields.hasErrors('placa')}" class="text-danger">
+                                    <small th:errors="*{placa}"></small>
+                                </div>
+                            </div>
+                            
+                            <!-- Campo Modelo -->
+                            <div class="mb-3">
+                                <label for="modelo" class="form-label">
+                                    <i class="fas fa-car-side"></i> Modelo *
+                                </label>
+                                <input type="text" class="form-control" id="modelo" 
+                                       th:field="*{modelo}" 
+                                       placeholder="Ej: Toyota Corolla 2023" required>
+                                <div th:if="${#fields.hasErrors('modelo')}" class="text-danger">
+                                    <small th:errors="*{modelo}"></small>
+                                </div>
+                            </div>
+                            
+                            <!-- Campo Color -->
+                            <div class="mb-3">
+                                <label for="color" class="form-label">
+                                    <i class="fas fa-palette"></i> Color *
+                                </label>
+                                <input type="text" class="form-control" id="color" 
+                                       th:field="*{color}" 
+                                       placeholder="Ej: Azul" required>
+                                <div th:if="${#fields.hasErrors('color')}" class="text-danger">
+                                    <small th:errors="*{color}"></small>
+                                </div>
+                            </div>
+                            
+                            <!-- Campo Puertas -->
+                            <div class="mb-3">
+                                <label for="puertas" class="form-label">
+                                    <i class="fas fa-door-open"></i> Número de Puertas *
+                                </label>
+                                <select class="form-select" id="puertas" th:field="*{puertas}" required>
+                                    <option value="">Seleccione...</option>
+                                    <option value="2">2 Puertas</option>
+                                    <option value="3">3 Puertas</option>
+                                    <option value="4">4 Puertas</option>
+                                    <option value="5">5 Puertas</option>
+                                </select>
+                                <div th:if="${#fields.hasErrors('puertas')}" class="text-danger">
+                                    <small th:errors="*{puertas}"></small>
+                                </div>
+                            </div>
+                            
+                            <!-- Botones -->
+                            <div class="d-grid gap-2">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i>
+                                    <span th:text="${esEdicion} ? 'Actualizar Vehículo' : 'Agregar Vehículo'"></span>
+                                </button>
+                                <a th:if="${esEdicion}" href="/vehiculos/cancelar" class="btn btn-secondary">
+                                    <i class="fas fa-times"></i> Cancelar
+                                </a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+                
+                <!-- Panel de pruebas API -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h4><i class="fas fa-code"></i> Pruebas API REST</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <button class="btn btn-info btn-sm" onclick="probarAPIAgregar()">
+                                <i class="fas fa-plus"></i> Probar POST (Agregar)
+                            </button>
+                            <button class="btn btn-warning btn-sm" onclick="probarAPIActualizar()">
+                                <i class="fas fa-edit"></i> Probar PUT (Actualizar)
+                            </button>
+                            <button class="btn btn-success btn-sm" onclick="probarAPIListar()">
+                                <i class="fas fa-list"></i> Probar GET (Listar)
+                            </button>
+                        </div>
+                        <pre id="resultadoAPI" class="bg-light p-3 rounded" style="max-height: 200px; overflow-y: auto;"></pre>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Lista de vehículos -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-list"></i> Vehículos Registrados</h3>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(vehiculos)}" class="text-center text-muted">
+                            <i class="fas fa-car fa-3x mb-3"></i>
+                            <p>No hay vehículos registrados</p>
+                        </div>
+                        
+                        <div th:if="${!#lists.isEmpty(vehiculos)}">
+                            <div class="table-responsive">
+                                <table class="table table-striped table-hover">
+                                    <thead class="table-dark">
+                                        <tr>
+                                            <th><i class="fas fa-id-card"></i> Placa</th>
+                                            <th><i class="fas fa-car-side"></i> Modelo</th>
+                                            <th><i class="fas fa-palette"></i> Color</th>
+                                            <th><i class="fas fa-door-open"></i> Puertas</th>
+                                            <th><i class="fas fa-cogs"></i> Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="v : ${vehiculos}">
+                                            <td th:text="${v.placa}"></td>
+                                            <td th:text="${v.modelo}"></td>
+                                            <td th:text="${v.color}"></td>
+                                            <td th:text="${v.puertas}"></td>
+                                            <td>
+                                                <a th:href="@{/vehiculos/editar/{placa}(placa=${v.placa})}" 
+                                                   class="btn btn-sm btn-outline-primary">
+                                                    <i class="fas fa-edit"></i> Editar
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Funciones para probar la API REST
+        const API_BASE = '/api/vehiculos';
+        
+        function mostrarResultado(data) {
+            document.getElementById('resultadoAPI').textContent = JSON.stringify(data, null, 2);
+        }
+        
+        async function probarAPIAgregar() {
+            const vehiculo = {
+                placa: 'API-001',
+                modelo: 'Honda Civic 2023',
+                color: 'Rojo',
+                puertas: 4
+            };
+            
+            try {
+                const response = await fetch(API_BASE, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(vehiculo)
+                });
+                const data = await response.json();
+                mostrarResultado({
+                    status: response.status,
+                    response: data
+                });
+            } catch (error) {
+                mostrarResultado({error: error.message});
+            }
+        }
+        
+        async function probarAPIActualizar() {
+            const vehiculo = {
+                placa: 'API-001',
+                modelo: 'Honda Civic 2024 (Actualizado)',
+                color: 'Verde',
+                puertas: 4
+            };
+            
+            try {
+                const response = await fetch(`${API_BASE}/API-001`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(vehiculo)
+                });
+                const data = await response.json();
+                mostrarResultado({
+                    status: response.status,
+                    response: data
+                });
+            } catch (error) {
+                mostrarResultado({error: error.message});
+            }
+        }
+        
+        async function probarAPIListar() {
+            try {
+                const response = await fetch(API_BASE);
+                const data = await response.json();
+                mostrarResultado({
+                    status: response.status,
+                    response: data
+                });
+            } catch (error) {
+                mostrarResultado({error: error.message});
+            }
+        }
+    </script>
+</body>
+</html>
